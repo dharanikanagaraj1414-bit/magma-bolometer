@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Magma Bolometer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0504">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b0504; color:#f3d9c0; font:14px/1.4 system-ui, sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:8px; min-height:100vh;
+         -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  h1 { margin:2px 0 4px; font-size:20px; letter-spacing:.15em; color:#ff8a3d; }
+  .row { display:flex; gap:6px 16px; flex-wrap:wrap; justify-content:center; margin:3px 0; font-variant-numeric:tabular-nums; }
+  .row b { color:#ffb36b; }
+  #stage { position:relative; width:min(100%, 960px); }
+  canvas { display:block; width:100%; height:auto; background:#000; border:2px solid #4a1f0e; cursor:crosshair; touch-action:none; }
+  #overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
+             background:rgba(6,2,1,.88); overflow:auto; padding:12px; }
+  #overlay .card { max-width:620px; margin:auto; }
+  #overlay h2 { margin:0 0 8px; font-size:clamp(22px, 5vw, 44px); letter-spacing:.08em; color:#ff8a3d; }
+  #overlay h2.win { color:#5dff8f; } #overlay h2.lose { color:#ff6a4a; }
+  #overlay p { margin:6px 0; font-size:clamp(13px, 2.4vw, 18px); color:#e8c9ad; }
+  #overlay ul { list-style:none; padding:0; margin:10px 0; text-align:left; }
+  #overlay li { margin:6px 0; font-size:clamp(13px, 2.3vw, 17px); display:flex; gap:10px; align-items:flex-start; }
+  #overlay li span { font-size:1.4em; line-height:1; }
+  #oBtn { font-size:clamp(18px, 3.5vw, 26px); font-weight:bold; padding:12px 28px; margin-top:10px; border-radius:14px;
+          background:#ff9a3d; color:#1a0a04; border:2px solid #ffd9a8; animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform:scale(1.05); filter:brightness(1.15); } }
+  #msg { min-height:40px; margin-top:6px; color:#ffd2a1; text-align:center; max-width:960px; }
+  #help { max-width:960px; color:#a98a73; font-size:12px; margin-top:4px; text-align:center; }
+  button { background:#3a1608; color:#ffd2a1; border:1px solid #7a3414; padding:6px 12px; border-radius:6px; cursor:pointer;
+           font:inherit; touch-action:manipulation; }
+  button:hover { background:#5a2410; } button:active { background:#7a3414; }
+  #pad { display:none; margin-top:8px; gap:14px; align-items:center; justify-content:center; width:100%; max-width:480px; }
+  #dpad { display:grid; grid-template-columns:repeat(3, 64px); grid-template-rows:repeat(3, 64px); gap:6px; }
+  #dpad button { font-size:26px; padding:0; border-radius:12px; }
+  #dpad .u { grid-column:2; grid-row:1; } #dpad .l { grid-column:1; grid-row:2; }
+  #dpad .r { grid-column:3; grid-row:2; } #dpad .d { grid-column:2; grid-row:3; }
+  #side { display:flex; flex-direction:column; gap:10px; flex:1; max-width:170px; }
+  #side button { padding:14px 8px; font-size:16px; border-radius:12px; }
+  #bScan { background:#7a3414; font-weight:bold; }
+  body.touch #pad { display:flex; }
+  body.touch #help .desk { display:none; }
+  @media (max-width:700px) {
+    body { padding:4px; }
+    h1 { font-size:16px; margin:0 0 2px; }
+    .row { gap:2px 10px; font-size:13px; }
+    #help { display:none; }
+    #msg { font-size:14px; }
+    #overlay { position:fixed; z-index:10; }
+    .row button { padding:5px 8px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<h1>MAGMA BOLOMETER</h1>
+<div class="row">
+  <span>Chamber <b id="hLevel">1</b></span>
+  <span>🔥 Sensors <b id="hMapped">0</b></span>
+  <span>⏳ Turns <b id="hTurn">0</b></span>
+  <span title="Actions left this turn">Actions <b id="hAp">●●</b></span>
+  <span>Health <b id="hHull">♥♥♥</b></span>
+  <span>Last scan <b id="hSig">--</b></span>
+  <span>Score <b id="hScore">0</b> (best <b id="hBest">0</b>)</span>
+</div>
+<div class="row">
+  <button id="bEnd">Skip turn</button>
+  <button id="bRestart">Restart</button>
+  <button id="bHelp">How to play</button>
+  <button id="bMute">🔊 Sound on</button>
+</div>
+<div id="stage">
+  <canvas id="c" width="960" height="640"></canvas>
+  <div id="overlay"></div>
+</div>
+<div id="msg"></div>
+<div id="pad">
+  <div id="dpad">
+    <button class="u" data-d="0,-1" aria-label="Move up">▲</button>
+    <button class="l" data-d="-1,0" aria-label="Move left">◀</button>
+    <button class="r" data-d="1,0" aria-label="Move right">▶</button>
+    <button class="d" data-d="0,1" aria-label="Move down">▼</button>
+  </div>
+  <div id="side">
+    <button id="bScan">📡 Scan</button>
+    <button id="bEnd2">Skip turn</button>
+  </div>
+</div>
+<div id="help">
+  <span class="desk"><b>Move</b> arrow keys / WASD &middot; <b>Aim</b> mouse &middot; <b>Scan</b> click &middot; <b>Skip turn</b> Space &middot; <b>Mute</b> M.</span>
+  Find every hidden heat sensor before time runs out. Moving or scanning uses one action; after two the turn ends by itself.
+</div>
+<script src="game.js"></script>
+</body>
+</html>
