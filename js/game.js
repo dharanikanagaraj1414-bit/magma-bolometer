@@ -18,6 +18,7 @@
       this.lastTimestamp = 0;
       this.bestScore = this._loadBestScore();
       this.bolometer = ns.RadiantBolometer ? new ns.RadiantBolometer(config) : null;
+      this.spotlights = ns.SpotlightSystem ? new ns.SpotlightSystem(config) : null;
 
       this.state = this._createInitialState("MENU");
       this._seedAmbientPlumes();
@@ -85,6 +86,7 @@
           signalRatio: 0,
         },
         bolometer: this.bolometer,
+        spotlights: this.spotlights,
       };
     }
 
@@ -192,6 +194,7 @@
       this.audio.playStart();
       this.input.clearTransient();
       if (this.bolometer) this.bolometer.reset();
+      if (this.spotlights) this.spotlights.reset();
       this.state = this._createInitialState("PLAYING");
       this._spawnPlume();
       this._syncUI();
@@ -233,7 +236,8 @@
       }
 
       if (s.mode === "MENU") {
-        // Gentle background animation
+        // Gentle background animation including sweeping spotlights
+        if (this.spotlights) this.spotlights.update(dt, s.elapsed);
         for (const p of s.plumes) {
           p.age = (p.age + dt * 0.25) % 4;
         }
@@ -242,6 +246,7 @@
 
       if (s.mode === "PAUSED") return;
 
+      if (this.spotlights) this.spotlights.update(dt, s.elapsed);
       this._updateParticles(dt);
       this._updateFloatingTexts(dt);
 
@@ -447,10 +452,12 @@
 
         const dist = Math.hypot(plume.x - s.player.x, plume.y - s.player.y);
         plume.beingScanned = dist <= reticleR + plume.radius * 0.72;
+        plume.illuminated = this.spotlights ? this.spotlights.isPointLit(plume.x, plume.y) : false;
 
         if (plume.beingScanned) {
           const boostMult = s.player.boosting ? pCfg.boostScanMultiplier : 1;
-          plume.scanProgress += pCfg.baseScanRate * plume.scanMultiplier * boostMult * dt;
+          const lightMult = plume.illuminated ? this.config.spotlights.scanBoostMultiplier : 1;
+          plume.scanProgress += pCfg.baseScanRate * plume.scanMultiplier * boostMult * lightMult * dt;
         } else {
           // Very slow decay so brief reticle slips feel forgiving
           plume.scanProgress = Math.max(0, plume.scanProgress - 0.08 * dt);

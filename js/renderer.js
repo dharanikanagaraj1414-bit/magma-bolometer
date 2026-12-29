@@ -34,11 +34,17 @@
       }
 
       this._drawBackground(ctx, state.elapsed, dt);
+      if (state.spotlights) {
+        state.spotlights.drawBeams(ctx, state.elapsed);
+      }
       this._drawPlumes(ctx, state.plumes, state.elapsed);
       if (state.bolometer) {
         state.bolometer.drawScanBeams(ctx, state);
       }
       this._drawParticles(ctx, state.particles);
+      if (state.spotlights) {
+        state.spotlights.drawFixtures(ctx);
+      }
       this._drawFloatingTexts(ctx, state.floatingTexts);
       this._drawReticle(ctx, state);
       if (state.bolometer) {
@@ -83,6 +89,17 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2);
         ctx.fill();
+
+        // Spotlight illumination bonus halo (+25% scan boost)
+        if (p.illuminated) {
+          ctx.strokeStyle = `rgba(255, 240, 178, ${0.45 + Math.sin(elapsed * 8 + p.pulsePhase) * 0.18})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 1.05, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
 
         // Core magma pool
         ctx.fillStyle = `hsl(${p.hue + 14}, 100%, ${58 + urgency * 18}%)`;

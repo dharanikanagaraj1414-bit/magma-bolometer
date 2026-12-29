@@ -78,6 +78,53 @@
         canvasWidth: 960,
       },
     },
+    spotlights: {
+      scanBoostMultiplier: 1.25, // faster scan speed when a plume is lit by a spotlight
+      sources: [
+        {
+          x: 190,
+          y: 22,
+          mode: "sweep",
+          minAngle: 0.72,
+          maxAngle: 1.72,
+          speed: 0.42,
+          phase: 0.4,
+          halfSpread: 0.16,
+          length: 690,
+          hue: 32,
+          sat: 96,
+          alpha: 0.16,
+        },
+        {
+          x: 770,
+          y: 22,
+          mode: "sweep",
+          minAngle: 1.42,
+          maxAngle: 2.42,
+          speed: 0.38,
+          phase: 2.6,
+          halfSpread: 0.16,
+          length: 690,
+          hue: 184,
+          sat: 86,
+          alpha: 0.14,
+        },
+        {
+          x: 480,
+          y: 16,
+          mode: "sweep",
+          minAngle: 1.08,
+          maxAngle: 2.06,
+          speed: 0.27,
+          phase: 1.2,
+          halfSpread: 0.19,
+          length: 650,
+          hue: 44,
+          sat: 90,
+          alpha: 0.1,
+        },
+      ],
+    },
     maxDeltaTime: 0.05, // clamp to prevent huge jumps after tab switches
   };
 })(window);

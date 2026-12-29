@@ -15,6 +15,7 @@ magma-bolometer/
 │   ├── input.js        # Keyboard, mouse, and touch input handling
 │   ├── entities.js     # Plume, particle, and floating-text factories
 │   ├── bolometer.js    # Radiant bolometer sensor model, beams, and strip-chart UI
+│   ├── spotlight.js    # Rotating/sweeping cavern spotlight system
 │   ├── background.js   # Procedural layered volcanic cave background
 │   ├── renderer.js     # Canvas 2D drawing layer
 │   ├── game.js         # State machine, game loop, scoring, and collision logic
