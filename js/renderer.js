@@ -35,9 +35,19 @@
 
       this._drawBackground(ctx, state.elapsed, dt);
       this._drawPlumes(ctx, state.plumes, state.elapsed);
+      if (state.bolometer) {
+        state.bolometer.drawScanBeams(ctx, state);
+      }
       this._drawParticles(ctx, state.particles);
       this._drawFloatingTexts(ctx, state.floatingTexts);
       this._drawReticle(ctx, state);
+      if (state.bolometer) {
+        const r =
+          this.config.player.reticleRadius +
+          (state.player.boosting ? this.config.player.boostRadiusBonus : 0);
+        state.bolometer.drawReticleTelemetry(ctx, state, r);
+        state.bolometer.drawPanel(ctx, state);
+      }
 
       ctx.restore();
     }

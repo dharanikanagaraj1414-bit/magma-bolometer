@@ -9,6 +9,7 @@
       combo: document.getElementById("hud-combo"),
       best: document.getElementById("hud-best"),
       level: document.getElementById("hud-level"),
+      temp: document.getElementById("hud-temp"),
       heatFill: document.getElementById("hud-heat-fill"),
       heatTrack: document.getElementById("heat-bar-track"),
       shields: document.getElementById("hud-shields"),
@@ -35,11 +36,14 @@
     }
 
     return {
-      updateHud({ score, combo, best, level, heat, shields, readings }) {
+      updateHud({ score, combo, best, level, heat, tempK, shields, readings }) {
         el.score.textContent = String(score);
         el.combo.textContent = `x${combo}`;
         el.best.textContent = String(best);
         el.level.textContent = String(level);
+        if (el.temp && Number.isFinite(tempK)) {
+          el.temp.textContent = `${tempK} K`;
+        }
 
         const clampedHeat = Math.round(Math.max(0, Math.min(100, heat)));
         el.heatFill.style.width = `${clampedHeat}%`;

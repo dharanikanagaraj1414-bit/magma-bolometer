@@ -17,6 +17,7 @@
       this.rafId = null;
       this.lastTimestamp = 0;
       this.bestScore = this._loadBestScore();
+      this.bolometer = ns.RadiantBolometer ? new ns.RadiantBolometer(config) : null;
 
       this.state = this._createInitialState("MENU");
       this._seedAmbientPlumes();
@@ -77,6 +78,13 @@
         plumes: [],
         particles: [],
         floatingTexts: [],
+        sensor: {
+          flux: 0,
+          temperatureK: this.config.bolometer.ambientTempK,
+          status: "SEEKING",
+          signalRatio: 0,
+        },
+        bolometer: this.bolometer,
       };
     }
 
@@ -183,6 +191,7 @@
       this.audio.unlock();
       this.audio.playStart();
       this.input.clearTransient();
+      if (this.bolometer) this.bolometer.reset();
       this.state = this._createInitialState("PLAYING");
       this._spawnPlume();
       this._syncUI();
@@ -242,6 +251,10 @@
       this._updateCombo(dt);
       this._updateSpawner(dt);
       this._updatePlumes(dt);
+      if (this.bolometer) {
+        this.bolometer.update(dt, s);
+        s.sensor = this.bolometer.getSnapshot();
+      }
       this._syncUI();
     }
 
@@ -541,6 +554,7 @@
         best: this.bestScore,
         level: this.state.level,
         heat: this.state.player.heat,
+        tempK: this.state.sensor ? this.state.sensor.temperatureK : this.config.bolometer.ambientTempK,
         shields: this.state.shields,
         maxShields: this.config.game.maxShields,
         readings: this.state.readings,

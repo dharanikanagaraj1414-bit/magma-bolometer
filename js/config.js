@@ -59,6 +59,25 @@
         { name: "crystal", weight: 0.1, scanMultiplier: 1.15, scoreMultiplier: 2.2, hue: 178 },
       ],
     },
+    bolometer: {
+      ambientTempK: 340, // baseline subterranean cavern temperature (K)
+      maxTempK: 1480, // peak erupting magma brightness temperature (K)
+      ambientFloorFlux: 14, // subtle background radiation (mW/cm^2)
+      basePlumeFlux: 115, // baseline emission per plume before distance falloff
+      maxFlux: 420, // full-scale reading for oscilloscope & temperature curve
+      apertureGain: 1.55, // gain when a plume sits inside the reticle aperture
+      boostApertureGain: 2.15, // additional gain while boost-scanning
+      timeConstant: 0.12, // thermal absorber response time (seconds)
+      noiseAmplitude: 3.5, // tiny realistic instrument jitter (mW/cm^2)
+      peakHoldSeconds: 1.4,
+      peakDecayRate: 85,
+      historyLength: 64,
+      sampleInterval: 0.033, // ~30 Hz strip-chart sampling
+      panelAnchor: {
+        y: 466,
+        canvasWidth: 960,
+      },
+    },
     maxDeltaTime: 0.05, // clamp to prevent huge jumps after tab switches
   };
 })(window);

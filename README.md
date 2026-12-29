@@ -14,6 +14,7 @@ magma-bolometer/
 │   ├── audio.js        # Optional Web Audio synthesizer feedback
 │   ├── input.js        # Keyboard, mouse, and touch input handling
 │   ├── entities.js     # Plume, particle, and floating-text factories
+│   ├── bolometer.js    # Radiant bolometer sensor model, beams, and strip-chart UI
 │   ├── background.js   # Procedural layered volcanic cave background
 │   ├── renderer.js     # Canvas 2D drawing layer
 │   ├── game.js         # State machine, game loop, scoring, and collision logic
