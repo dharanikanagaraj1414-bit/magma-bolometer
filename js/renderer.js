@@ -13,10 +13,16 @@
       this.config = config;
       this.width = config.canvas.width;
       this.height = config.canvas.height;
+      this.background = ns.VolcanicCaveBackground
+        ? new ns.VolcanicCaveBackground(this.width, this.height)
+        : null;
+      this.lastElapsed = 0;
     }
 
     render(state) {
       const ctx = this.ctx;
+      const dt = Math.min(0.05, Math.max(0, state.elapsed - this.lastElapsed));
+      this.lastElapsed = state.elapsed;
       ctx.save();
 
       // Subtle camera shake on eruption
@@ -27,7 +33,7 @@
         ctx.translate(sx, sy);
       }
 
-      this._drawBackground(ctx, state.elapsed);
+      this._drawBackground(ctx, state.elapsed, dt);
       this._drawPlumes(ctx, state.plumes, state.elapsed);
       this._drawParticles(ctx, state.particles);
       this._drawFloatingTexts(ctx, state.floatingTexts);
@@ -36,44 +42,20 @@
       ctx.restore();
     }
 
-    _drawBackground(ctx, elapsed) {
+    _drawBackground(ctx, elapsed, dt) {
+      if (this.background) {
+        this.background.draw(ctx, elapsed, dt);
+        return;
+      }
+
       const w = this.width;
       const h = this.height;
-
       const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.55, 60, w * 0.5, h * 0.5, w * 0.7);
       bgGrad.addColorStop(0, "#241313");
       bgGrad.addColorStop(0.55, "#150c10");
       bgGrad.addColorStop(1, "#0b070a");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
-
-      // Subtle instrument grid
-      ctx.strokeStyle = "rgba(255, 132, 72, 0.065)";
-      ctx.lineWidth = 1;
-      const step = 48;
-      ctx.beginPath();
-      for (let x = step; x < w; x += step) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-      }
-      for (let y = step; y < h; y += step) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-      }
-      ctx.stroke();
-
-      // Faint topographic contour rings pulsing gently
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 106, 43, 0.09)";
-      ctx.lineWidth = 1.5;
-      for (let i = 1; i <= 3; i++) {
-        const rx = i * 165 + Math.sin(elapsed * 0.6 + i) * 6;
-        const ry = i * 95 + Math.cos(elapsed * 0.5 + i) * 4;
-        ctx.beginPath();
-        ctx.ellipse(w * 0.5, h * 0.52, rx, ry, 0.12 * (i - 2), 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
 
     _drawPlumes(ctx, plumes, elapsed) {

@@ -25,8 +25,9 @@ body {
   padding: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at 20% 10%, rgba(255, 86, 28, 0.14), transparent 40%),
-    radial-gradient(circle at 80% 90%, rgba(190, 38, 48, 0.14), transparent 45%),
+    radial-gradient(ellipse at 50% 105%, rgba(255, 92, 24, 0.24), transparent 52%),
+    radial-gradient(circle at 15% 15%, rgba(160, 40, 22, 0.14), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(120, 28, 28, 0.12), transparent 42%),
     var(--bg-deep);
   color: var(--text-main);
   font-family: var(--font-sans);
