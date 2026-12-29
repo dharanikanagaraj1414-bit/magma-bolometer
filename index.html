@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magma Bolometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">COMBO</span>
+          <span class="hud-value accent" id="hud-combo">x1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">BEST</span>
+          <span class="hud-value" id="hud-best">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">LEVEL</span>
+          <span class="hud-value" id="hud-level">1</span>
+        </div>
+        <div class="hud-stat meter-stat">
+          <span class="hud-label">SENSOR HEAT</span>
+          <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="heat-bar-track">
+            <div class="meter-fill" id="hud-heat-fill"></div>
+          </div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">SHIELDS</span>
+          <div class="shield-dots" id="hud-shields" aria-label="Thermal shields remaining"></div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-mute" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="580" aria-label="Magma Bolometer play area"></canvas>
+
+      <!-- Start / Menu Overlay -->
+      <section class="overlay" id="overlay-menu" aria-modal="false">
+        <div class="panel">
+          <p class="eyebrow">THERMAL TELEMETRY GAME</p>
+          <h1 class="title">Magma Bolometer</h1>
+          <p class="subtitle">
+            Track erupting thermal plumes and complete bolometer readings before they blow.
+          </p>
+          <ul class="controls-list">
+            <li><kbd>Mouse</kbd> / <kbd>Touch</kbd> or <kbd>WASD</kbd> / <kbd>Arrows</kbd> — Move reticle</li>
+            <li><kbd>Hold Click</kbd> / <kbd>Space</kbd> — Boost scan (builds sensor heat)</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> — Pause &nbsp;|&nbsp; <kbd>M</kbd> — Sound &nbsp;|&nbsp; <kbd>R</kbd> — Restart</li>
+          </ul>
+          <button class="primary-btn" id="btn-start" type="button">Start Scanning</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="overlay-pause" aria-modal="true">
+        <div class="panel">
+          <h2 class="title small">Paused</h2>
+          <p class="subtitle">Instrument telemetry is standing by.</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="btn-resume" type="button">Resume</button>
+            <button class="secondary-btn" id="btn-restart-pause" type="button">Restart</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="overlay-gameover" aria-modal="true">
+        <div class="panel">
+          <p class="eyebrow danger">THERMAL BREACH</p>
+          <h2 class="title small">Sensor Offline</h2>
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="hud-label">FINAL SCORE</span>
+              <span class="summary-value" id="final-score">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="hud-label">BEST SCORE</span>
+              <span class="summary-value" id="final-best">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="hud-label">READINGS</span>
+              <span class="summary-value" id="final-readings">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="hud-label">LEVEL</span>
+              <span class="summary-value" id="final-level">1</span>
+            </div>
+          </div>
+          <button class="primary-btn" id="btn-restart" type="button">Play Again</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span id="status-hint">Ready — press Start Scanning or Space</span>
+      <span>HTML · CSS · Vanilla JS</span>
+    </footer>
+  </div>
+
+  <!-- Classic script load order works both via file:// and HTTP servers -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
