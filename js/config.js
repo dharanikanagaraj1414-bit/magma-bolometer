@@ -16,7 +16,19 @@
     player: {
       reticleRadius: 34,
       boostRadiusBonus: 8,
-      moveSpeed: 470, // pixels per second (keyboard)
+      moveSpeed: 490, // max speed (pixels per second) for keyboard movement
+      accel: 3600, // keyboard acceleration (px/s^2)
+      friction: 14, // damping factor when releasing keys
+      pointerSmoothing: 26, // exponential follow responsiveness for mouse/touch
+      dashSpeed: 1140, // pixels per second during quick dash
+      dashDuration: 0.14, // seconds
+      dashCooldown: 0.9, // seconds before next dash
+      bounds: {
+        left: 44,
+        right: 916,
+        top: 54,
+        bottom: 534, // stays above the molten lava river
+      },
       baseScanRate: 0.62, // progress per second on a plume
       boostScanMultiplier: 1.95,
       heatBuildRate: 46, // per second while boosting

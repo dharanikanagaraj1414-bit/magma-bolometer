@@ -61,6 +61,15 @@
         player: {
           x: this.config.canvas.width * 0.5,
           y: this.config.canvas.height * 0.5,
+          vx: 0,
+          vy: 0,
+          dirX: 0,
+          dirY: -1,
+          dashTimer: 0,
+          dashCooldown: 0,
+          dashDirX: 0,
+          dashDirY: -1,
+          trail: [],
           heat: 0,
           boosting: false,
           overheatTimer: 0,
@@ -100,6 +109,58 @@
           this.start();
         }
       };
+
+      this.input.onDash = () => {
+        this.audio.unlock();
+        if (this.state.mode === "PLAYING") {
+          this._triggerDash();
+        }
+      };
+    }
+
+    _triggerDash() {
+      const player = this.state.player;
+      const cfg = this.config.player;
+      if (player.dashCooldown > 0 || player.dashTimer > 0) return;
+
+      const move = this.input.getMoveVector();
+      let dx = move.dx;
+      let dy = move.dy;
+
+      if (dx === 0 && dy === 0) {
+        if (this.input.pointerActive) {
+          const toPtrX = this.input.pointerX - player.x;
+          const toPtrY = this.input.pointerY - player.y;
+          const dist = Math.hypot(toPtrX, toPtrY);
+          if (dist > 6) {
+            dx = toPtrX / dist;
+            dy = toPtrY / dist;
+          }
+        }
+        if (dx === 0 && dy === 0) {
+          dx = player.dirX;
+          dy = player.dirY;
+        }
+      }
+
+      player.dashDirX = dx;
+      player.dashDirY = dy;
+      player.dirX = dx;
+      player.dirY = dy;
+      player.dashTimer = cfg.dashDuration;
+      player.dashCooldown = cfg.dashCooldown;
+      player.vx = dx * cfg.dashSpeed;
+      player.vy = dy * cfg.dashSpeed;
+
+      // Dash works immediately even if mouse was active
+      this.input.pointerActive = false;
+      this.audio.playDash();
+
+      for (let i = 0; i < 6; i++) {
+        this.state.particles.push(
+          ns.Entities.createParticle(player.x, player.y, 178, 30, 120, 2, 5, 0.25 + Math.random() * 0.12)
+        );
+      }
     }
 
     startLoop() {
@@ -121,16 +182,18 @@
     start() {
       this.audio.unlock();
       this.audio.playStart();
+      this.input.clearTransient();
       this.state = this._createInitialState("PLAYING");
       this._spawnPlume();
       this._syncUI();
       this._syncOverlays();
-      this.ui.setStatusHint("Hold Click or Space over a plume to boost-scan!");
+      this.ui.setStatusHint("WASD/Arrows or Mouse to move · Hold Click/Space to scan · Shift/Right-Click to dash");
     }
 
     pause() {
       if (this.state.mode !== "PLAYING") return;
       this.state.mode = "PAUSED";
+      this.input.clearTransient();
       this._syncOverlays();
       this.ui.setStatusHint("Paused — press P or Esc to resume");
     }
@@ -144,6 +207,7 @@
 
     _endGame() {
       this.state.mode = "GAMEOVER";
+      this.input.clearTransient();
       this._saveBestScore(this.state.score);
       this.audio.playGameOver();
       this._syncUI();
@@ -184,20 +248,100 @@
     _updatePlayer(dt) {
       const player = this.state.player;
       const cfg = this.config.player;
-      const w = this.config.canvas.width;
-      const h = this.config.canvas.height;
+      const b = cfg.bounds;
 
-      if (this.input.pointerActive) {
-        player.x = this.input.pointerX;
-        player.y = this.input.pointerY;
-      } else {
-        const move = this.input.getMoveVector();
-        player.x += move.dx * cfg.moveSpeed * dt;
-        player.y += move.dy * cfg.moveSpeed * dt;
+      // Update dash cooldown timer
+      if (player.dashCooldown > 0) {
+        player.dashCooldown = Math.max(0, player.dashCooldown - dt);
       }
 
-      player.x = Math.max(16, Math.min(w - 16, player.x));
-      player.y = Math.max(16, Math.min(h - 16, player.y));
+      const prevX = player.x;
+      const prevY = player.y;
+
+      if (player.dashTimer > 0) {
+        player.dashTimer = Math.max(0, player.dashTimer - dt);
+        player.vx = player.dashDirX * cfg.dashSpeed;
+        player.vy = player.dashDirY * cfg.dashSpeed;
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+        if (player.dashTimer === 0) {
+          // Smooth carry-over momentum after dash ends
+          player.vx *= 0.35;
+          player.vy *= 0.35;
+        }
+      } else if (this.input.pointerActive) {
+        const follow = 1 - Math.exp(-cfg.pointerSmoothing * dt);
+        player.x += (this.input.pointerX - player.x) * follow;
+        player.y += (this.input.pointerY - player.y) * follow;
+        if (dt > 0) {
+          player.vx = (player.x - prevX) / dt;
+          player.vy = (player.y - prevY) / dt;
+        }
+      } else {
+        const move = this.input.getMoveVector();
+        if (move.dx !== 0 || move.dy !== 0) {
+          player.vx += move.dx * cfg.accel * dt;
+          player.vy += move.dy * cfg.accel * dt;
+          const speed = Math.hypot(player.vx, player.vy);
+          if (speed > cfg.moveSpeed) {
+            const scale = cfg.moveSpeed / speed;
+            player.vx *= scale;
+            player.vy *= scale;
+          }
+        } else {
+          const damp = Math.exp(-cfg.friction * dt);
+          player.vx *= damp;
+          player.vy *= damp;
+          if (Math.abs(player.vx) < 4) player.vx = 0;
+          if (Math.abs(player.vy) < 4) player.vy = 0;
+        }
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+      }
+
+      // Clamp reticle safely inside the volcanic cave walls and above the magma river
+      if (player.x < b.left) {
+        player.x = b.left;
+        if (player.vx < 0) player.vx = 0;
+      } else if (player.x > b.right) {
+        player.x = b.right;
+        if (player.vx > 0) player.vx = 0;
+      }
+
+      if (player.y < b.top) {
+        player.y = b.top;
+        if (player.vy < 0) player.vy = 0;
+      } else if (player.y > b.bottom) {
+        player.y = b.bottom;
+        if (player.vy > 0) player.vy = 0;
+      }
+
+      // Track last facing direction for directional indicators and idle dashes
+      const speedNow = Math.hypot(player.vx, player.vy);
+      if (speedNow > 30) {
+        player.dirX = player.vx / speedNow;
+        player.dirY = player.vy / speedNow;
+      }
+
+      // Record lightweight motion trail when dashing or moving rapidly
+      if (player.dashTimer > 0 || speedNow > 290) {
+        player.trail.push({
+          x: player.x,
+          y: player.y,
+          life: player.dashTimer > 0 ? 0.24 : 0.14,
+          maxLife: player.dashTimer > 0 ? 0.24 : 0.14,
+          isDash: player.dashTimer > 0,
+        });
+        if (player.trail.length > 14) {
+          player.trail.shift();
+        }
+      }
+      for (let i = player.trail.length - 1; i >= 0; i--) {
+        player.trail[i].life -= dt;
+        if (player.trail[i].life <= 0) {
+          player.trail.splice(i, 1);
+        }
+      }
 
       if (player.overheatTimer > 0) {
         player.overheatTimer = Math.max(0, player.overheatTimer - dt);
@@ -282,7 +426,6 @@
     _updatePlumes(dt) {
       const s = this.state;
       const pCfg = this.config.player;
-      const gCfg = this.config.game;
       const reticleR = pCfg.reticleRadius + (s.player.boosting ? pCfg.boostRadiusBonus : 0);
 
       for (let i = s.plumes.length - 1; i >= 0; i--) {
@@ -310,7 +453,6 @@
           }
         }
       }
-      void gCfg;
     }
 
     _capturePlume(plume, index) {

@@ -3,8 +3,23 @@
 
   const ns = (global.MagmaGame = global.MagmaGame || {});
 
+  const MOVE_KEYS = new Set([
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "KeyW",
+    "KeyA",
+    "KeyS",
+    "KeyD",
+  ]);
+
+  const DASH_KEYS = new Set(["ShiftLeft", "ShiftRight"]);
+
   /**
    * Unified keyboard, mouse, and touch input handler.
+   * Supports smooth mode switching between keyboard (WASD/Arrows) and pointer
+   * without tiny mouse jitters hijacking keyboard control.
    */
   class InputHandler {
     constructor(canvas, worldWidth, worldHeight) {
@@ -17,11 +32,14 @@
       this.pointerY = worldHeight * 0.5;
       this.pointerActive = false;
       this.pointerDown = false;
+      this._lastPointerClientX = null;
+      this._lastPointerClientY = null;
 
       this.onPauseToggle = null;
       this.onMuteToggle = null;
       this.onRestart = null;
       this.onAction = null;
+      this.onDash = null;
 
       this._bindEvents();
     }
@@ -36,10 +54,15 @@
       };
     }
 
+    clearTransient() {
+      this.keys.clear();
+      this.pointerDown = false;
+    }
+
     _bindEvents() {
       global.addEventListener("keydown", (e) => {
         const code = e.code;
-        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+        if (MOVE_KEYS.has(code) || code === "Space") {
           e.preventDefault();
         }
 
@@ -52,11 +75,13 @@
             this.onRestart();
           } else if (code === "Space" && this.onAction) {
             this.onAction();
+          } else if (DASH_KEYS.has(code) && this.onDash) {
+            this.onDash();
           }
         }
 
         this.keys.add(code);
-        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(code)) {
+        if (MOVE_KEYS.has(code)) {
           this.pointerActive = false;
         }
       });
@@ -66,11 +91,27 @@
       });
 
       global.addEventListener("blur", () => {
-        this.keys.clear();
-        this.pointerDown = false;
+        this.clearTransient();
+      });
+
+      this.canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
+        if (this._lastPointerClientX !== null) {
+          const moved = Math.hypot(
+            e.clientX - this._lastPointerClientX,
+            e.clientY - this._lastPointerClientY
+          );
+          // Ignore tiny accidental cursor jitter while driving via keyboard
+          if (!this.pointerActive && moved < 3.5) {
+            return;
+          }
+        }
+        this._lastPointerClientX = e.clientX;
+        this._lastPointerClientY = e.clientY;
+
         const pos = this._toCanvasCoords(e.clientX, e.clientY);
         this.pointerX = pos.x;
         this.pointerY = pos.y;
@@ -78,16 +119,27 @@
       });
 
       this.canvas.addEventListener("pointerdown", (e) => {
+        this._lastPointerClientX = e.clientX;
+        this._lastPointerClientY = e.clientY;
+
         const pos = this._toCanvasCoords(e.clientX, e.clientY);
         this.pointerX = pos.x;
         this.pointerY = pos.y;
         this.pointerActive = true;
+
+        if (e.button === 2) {
+          if (this.onDash) this.onDash();
+          return;
+        }
+
         this.pointerDown = true;
         if (this.onAction) this.onAction();
       });
 
-      global.addEventListener("pointerup", () => {
-        this.pointerDown = false;
+      global.addEventListener("pointerup", (e) => {
+        if (e.button !== 2) {
+          this.pointerDown = false;
+        }
       });
 
       this.canvas.addEventListener("pointercancel", () => {
@@ -112,7 +164,7 @@
     }
 
     isBoostHeld() {
-      return this.pointerDown || this.keys.has("Space") || this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+      return this.pointerDown || this.keys.has("Space");
     }
   }
 

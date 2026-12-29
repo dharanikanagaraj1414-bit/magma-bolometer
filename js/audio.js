@@ -72,6 +72,10 @@
       this.playTone({ freq: 310, endFreq: 130, duration: 0.24, type: "square", gain: 0.05 });
     }
 
+    playDash() {
+      this.playTone({ freq: 240, endFreq: 680, duration: 0.1, type: "sine", gain: 0.07 });
+    }
+
     playGameOver() {
       this.playTone({ freq: 220, endFreq: 65, duration: 0.55, type: "sawtooth", gain: 0.1 });
     }

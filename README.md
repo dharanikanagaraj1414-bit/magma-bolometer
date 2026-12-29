@@ -28,8 +28,9 @@ Open [index.html](index.html) directly in any modern browser — no build step o
 
 ## Controls
 
-- **Mouse / Touch** or **WASD / Arrow Keys** — Move the bolometer reticle
-- **Hold Click** or **Space / Shift** — Boost scan (faster lock-on, builds sensor heat)
+- **Mouse / Touch** or **WASD / Arrow Keys** — Move the bolometer reticle (smooth acceleration, friction, and pointer follow)
+- **Shift / Right Click** — Quick directional dash with cooldown
+- **Hold Click** or **Space** — Boost scan (faster lock-on, builds sensor heat)
 - **P / Esc** — Pause or resume
 - **M** — Toggle sound
 - **R** — Restart

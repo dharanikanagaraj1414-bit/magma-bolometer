@@ -124,39 +124,70 @@
     _drawReticle(ctx, state) {
       if (state.mode !== "PLAYING") return;
 
-      const x = state.player.x;
-      const y = state.player.y;
-      const boosting = state.player.boosting;
-      const overheated = state.player.overheatTimer > 0;
+      const player = state.player;
+      const x = player.x;
+      const y = player.y;
+      const boosting = player.boosting;
+      const dashing = player.dashTimer > 0;
+      const overheated = player.overheatTimer > 0;
       const r =
         this.config.player.reticleRadius +
         (boosting ? this.config.player.boostRadiusBonus : 0);
 
       ctx.save();
+
+      // Afterimage motion trail during fast movement or dash
+      if (player.trail && player.trail.length > 0) {
+        for (const node of player.trail) {
+          const t = Math.max(0, node.life / node.maxLife);
+          ctx.strokeStyle = node.isDash
+            ? `rgba(74, 222, 222, ${t * 0.55})`
+            : `rgba(255, 179, 71, ${t * 0.28})`;
+          ctx.lineWidth = node.isDash ? 2.4 : 1.4;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r * (0.72 + t * 0.28), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
       const strokeColor = overheated
         ? "rgba(255, 59, 92, 0.9)"
-        : boosting
-          ? "#ffb347"
-          : "#4adede";
+        : dashing
+          ? "#9ff7f7"
+          : boosting
+            ? "#ffb347"
+            : "#4adede";
 
       // Soft aperture fill
       ctx.fillStyle = overheated
         ? "rgba(255, 59, 92, 0.08)"
-        : boosting
-          ? "rgba(255, 179, 71, 0.1)"
-          : "rgba(74, 222, 222, 0.07)";
+        : dashing
+          ? "rgba(74, 222, 222, 0.16)"
+          : boosting
+            ? "rgba(255, 179, 71, 0.1)"
+            : "rgba(74, 222, 222, 0.07)";
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
 
       // Outer ring
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = boosting ? 2.8 : 2;
+      ctx.lineWidth = dashing || boosting ? 2.8 : 2;
       ctx.setLineDash(overheated ? [6, 5] : []);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Dash cooldown arc hugging the reticle perimeter while recharging
+      if (player.dashCooldown > 0) {
+        const readyFrac = 1 - player.dashCooldown / this.config.player.dashCooldown;
+        ctx.strokeStyle = "rgba(159, 247, 247, 0.65)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * readyFrac);
+        ctx.stroke();
+      }
 
       // Crosshairs
       const tickIn = r * 0.42;
@@ -171,6 +202,24 @@
       ctx.moveTo(x, y + tickIn);
       ctx.lineTo(x, y + tickOut);
       ctx.stroke();
+
+      // Directional chevron when moving briskly or dashing
+      const speed = Math.hypot(player.vx || 0, player.vy || 0);
+      if (dashing || speed > 140) {
+        const angle = Math.atan2(player.dirY || -1, player.dirX || 0);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.moveTo(r + 14, 0);
+        ctx.lineTo(r + 5, -5.5);
+        ctx.lineTo(r + 7, 0);
+        ctx.lineTo(r + 5, 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Center dot
       ctx.fillStyle = strokeColor;
