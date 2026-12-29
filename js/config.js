@@ -125,6 +125,23 @@
         },
       ],
     },
+    scoring: {
+      detectionRangeMultiplier: 2.35, // proximity multiplier for first heat detection ping
+      detectionPoints: 25, // immediate points awarded on first detection of a plume
+      hotThreshold: 0.45, // urgency ratio for HOT tier
+      criticalThreshold: 0.72, // urgency ratio for CRITICAL ("CLUTCH") tier
+      hotBonus: 0.25, // +25% bonus capturing a HOT plume
+      criticalBonus: 0.75, // +75% bonus saving a CRITICAL plume
+      perfectRadiusRatio: 0.55, // reticle center distance ratio for PERFECT lock
+      goodRadiusRatio: 1.0, // reticle center distance ratio for GOOD lock
+      perfectBonus: 0.5, // +50% bonus for dead-center PERFECT lock
+      goodBonus: 0.2, // +20% bonus for GOOD lock
+      spotlightBonus: 0.25, // +25% bonus when illuminated by a spotlight
+      boostBonus: 0.15, // +15% bonus while boost-scanning
+      maxTempFlatBonus: 45, // up to +45 base points scaling with live Kelvin reading
+      coreDripInterval: 0.25, // seconds between precision lock score ticks
+      coreDripPoints: 5, // tiny score tick while holding dead-center on a plume
+    },
     maxDeltaTime: 0.05, // clamp to prevent huge jumps after tab switches
   };
 })(window);

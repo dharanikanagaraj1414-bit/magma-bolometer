@@ -17,6 +17,9 @@
         <div class="hud-stat">
           <span class="hud-label">COMBO</span>
           <span class="hud-value accent" id="hud-combo">x1</span>
+          <div class="combo-track" aria-hidden="true">
+            <div class="combo-fill" id="hud-combo-fill"></div>
+          </div>
         </div>
         <div class="hud-stat">
           <span class="hud-label">BEST</span>
@@ -103,8 +106,16 @@
               <span class="summary-value" id="final-readings">0</span>
             </div>
             <div class="summary-cell">
-              <span class="hud-label">LEVEL</span>
-              <span class="summary-value" id="final-level">1</span>
+              <span class="hud-label">DETECTED</span>
+              <span class="summary-value" id="final-detected">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="hud-label">PEAK TEMP</span>
+              <span class="summary-value" id="final-peak-temp">340 K</span>
+            </div>
+            <div class="summary-cell">
+              <span class="hud-label">MAX COMBO</span>
+              <span class="summary-value" id="final-max-combo">x1</span>
             </div>
           </div>
           <button class="primary-btn" id="btn-restart" type="button">Play Again</button>
@@ -124,6 +135,7 @@
   <script src="js/input.js"></script>
   <script src="js/entities.js"></script>
   <script src="js/bolometer.js"></script>
+  <script src="js/scoring.js"></script>
   <script src="js/spotlight.js"></script>
   <script src="js/background.js"></script>
   <script src="js/renderer.js"></script>

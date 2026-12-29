@@ -36,6 +36,10 @@
       lifetime: lifetime * (kind.name === "surge" ? 0.85 : 1),
       scanProgress: 0, // 0..1
       beingScanned: false,
+      detected: false,
+      detectPulseTimer: 0,
+      thermalTier: "WARM", // "WARM" | "HOT" | "CRITICAL"
+      estimatedTempK: 560,
       pulsePhase: Math.random() * Math.PI * 2,
     };
   }
@@ -61,15 +65,17 @@
   /**
    * Creates a floating score/telemetry callout.
    */
-  function createFloatingText(x, y, text, color) {
+  function createFloatingText(x, y, text, color, options = {}) {
+    const life = options.life || 0.9;
     return {
       x,
       y,
-      vy: -42,
+      vy: options.vy !== undefined ? options.vy : -42,
       text,
       color,
-      life: 0.9,
-      maxLife: 0.9,
+      fontSize: options.fontSize || 16,
+      life,
+      maxLife: life,
     };
   }
 

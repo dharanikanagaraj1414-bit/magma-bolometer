@@ -19,6 +19,7 @@
       this.bestScore = this._loadBestScore();
       this.bolometer = ns.RadiantBolometer ? new ns.RadiantBolometer(config) : null;
       this.spotlights = ns.SpotlightSystem ? new ns.SpotlightSystem(config) : null;
+      this.scoring = ns.HeatScoringSystem ? new ns.HeatScoringSystem(config) : null;
 
       this.state = this._createInitialState("MENU");
       this._seedAmbientPlumes();
@@ -58,8 +59,16 @@
         level: 1,
         shields: this.config.game.maxShields,
         spawnTimer: 0.4,
+        coreDripTimer: 0,
         shakeTime: 0,
         shakeStrength: 0,
+        stats: {
+          detected: 0,
+          perfect: 0,
+          clutch: 0,
+          peakTempK: this.config.bolometer.ambientTempK,
+          maxCombo: 1,
+        },
         player: {
           x: this.config.canvas.width * 0.5,
           y: this.config.canvas.height * 0.5,
@@ -259,6 +268,9 @@
       if (this.bolometer) {
         this.bolometer.update(dt, s);
         s.sensor = this.bolometer.getSnapshot();
+        if (s.sensor.temperatureK > s.stats.peakTempK) {
+          s.stats.peakTempK = s.sensor.temperatureK;
+        }
       }
       this._syncUI();
     }
@@ -444,17 +456,40 @@
     _updatePlumes(dt) {
       const s = this.state;
       const pCfg = this.config.player;
+      const sCfg = this.config.scoring;
       const reticleR = pCfg.reticleRadius + (s.player.boosting ? pCfg.boostRadiusBonus : 0);
+      let anyCoreLocked = false;
 
       for (let i = s.plumes.length - 1; i >= 0; i--) {
         const plume = s.plumes[i];
         plume.age += dt;
+        if (plume.detectPulseTimer > 0) {
+          plume.detectPulseTimer = Math.max(0, plume.detectPulseTimer - dt);
+        }
+
+        // Update thermal tier & estimated plume temperature
+        if (this.scoring) {
+          const info = this.scoring.classifyPlume(plume);
+          plume.thermalTier = info.tier;
+          plume.estimatedTempK = info.estimatedTempK;
+
+          // First-time proximity heat detection ping
+          if (!plume.detected) {
+            const check = this.scoring.isInDetectionRange(plume, s.player);
+            if (check.inRange) {
+              this._detectPlume(plume);
+            }
+          }
+        }
 
         const dist = Math.hypot(plume.x - s.player.x, plume.y - s.player.y);
         plume.beingScanned = dist <= reticleR + plume.radius * 0.72;
         plume.illuminated = this.spotlights ? this.spotlights.isPointLit(plume.x, plume.y) : false;
 
         if (plume.beingScanned) {
+          if (this.scoring && this.scoring.getPrecisionLevel(plume, s.player).level === "PERFECT") {
+            anyCoreLocked = true;
+          }
           const boostMult = s.player.boosting ? pCfg.boostScanMultiplier : 1;
           const lightMult = plume.illuminated ? this.config.spotlights.scanBoostMultiplier : 1;
           plume.scanProgress += pCfg.baseScanRate * plume.scanMultiplier * boostMult * lightMult * dt;
@@ -473,6 +508,38 @@
           }
         }
       }
+
+      // Continuous small score drip while holding dead-center precision on a plume core
+      if (anyCoreLocked && s.player.overheatTimer <= 0) {
+        s.coreDripTimer += dt;
+        if (s.coreDripTimer >= sCfg.coreDripInterval) {
+          s.coreDripTimer -= sCfg.coreDripInterval;
+          s.score += sCfg.coreDripPoints;
+          this._saveBestScore(s.score);
+        }
+      } else {
+        s.coreDripTimer = 0;
+      }
+    }
+
+    _detectPlume(plume) {
+      const s = this.state;
+      plume.detected = true;
+      plume.detectPulseTimer = 0.55;
+      s.stats.detected += 1;
+
+      const pts = this.scoring ? this.scoring.computeDetectionPoints(s.combo) : 25;
+      s.score += pts;
+      this._saveBestScore(s.score);
+
+      this.audio.playDetect();
+      s.floatingTexts.push(
+        ns.Entities.createFloatingText(plume.x, plume.y - plume.radius - 8, `+${pts} PING`, "#ffb347", {
+          fontSize: 12,
+          life: 0.72,
+          vy: -28,
+        })
+      );
     }
 
     _capturePlume(plume, index) {
@@ -482,11 +549,26 @@
       s.plumes.splice(index, 1);
       s.readings += 1;
 
-      const earned = Math.round(gCfg.baseScorePerReading * plume.scoreMultiplier * s.combo);
+      let earned = Math.round(gCfg.baseScorePerReading * plume.scoreMultiplier * s.combo);
+      let tags = [];
+      if (this.scoring) {
+        const breakdown = this.scoring.computeCaptureScore({
+          plume,
+          player: s.player,
+          sensor: s.sensor,
+          combo: s.combo,
+        });
+        earned = breakdown.total;
+        tags = breakdown.tags;
+        if (breakdown.isPerfect) s.stats.perfect += 1;
+        if (breakdown.isClutch) s.stats.clutch += 1;
+      }
+
       s.score += earned;
       this._saveBestScore(s.score);
 
       s.combo = Math.min(gCfg.maxCombo, s.combo + 1);
+      if (s.combo > s.stats.maxCombo) s.stats.maxCombo = s.combo;
       s.comboTimer = gCfg.comboWindowSeconds;
       s.level = 1 + Math.floor(s.readings / gCfg.readingsPerLevel);
       s.player.heat = Math.max(0, s.player.heat - 10);
@@ -501,6 +583,15 @@
       s.floatingTexts.push(
         ns.Entities.createFloatingText(plume.x, plume.y - 12, `+${earned}`, "#4adede")
       );
+      if (tags.length > 0) {
+        s.floatingTexts.push(
+          ns.Entities.createFloatingText(plume.x, plume.y - 30, tags.join(" · "), "#ffb347", {
+            fontSize: 11,
+            life: 1.0,
+            vy: -36,
+          })
+        );
+      }
     }
 
     _eruptPlume(plume, index) {
@@ -558,6 +649,10 @@
       this.ui.updateHud({
         score: this.state.score,
         combo: this.state.combo,
+        comboRatio:
+          this.state.combo > 1
+            ? Math.max(0, Math.min(1, this.state.comboTimer / this.config.game.comboWindowSeconds))
+            : 0,
         best: this.bestScore,
         level: this.state.level,
         heat: this.state.player.heat,
@@ -565,6 +660,7 @@
         shields: this.state.shields,
         maxShields: this.config.game.maxShields,
         readings: this.state.readings,
+        stats: this.state.stats,
       });
     }
 

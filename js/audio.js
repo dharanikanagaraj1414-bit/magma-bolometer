@@ -76,6 +76,10 @@
       this.playTone({ freq: 240, endFreq: 680, duration: 0.1, type: "sine", gain: 0.07 });
     }
 
+    playDetect() {
+      this.playTone({ freq: 620, endFreq: 860, duration: 0.075, type: "sine", gain: 0.045 });
+    }
+
     playGameOver() {
       this.playTone({ freq: 220, endFreq: 65, duration: 0.55, type: "sawtooth", gain: 0.1 });
     }

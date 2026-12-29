@@ -114,6 +114,16 @@
         ctx.arc(p.x, p.y, r * 0.92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - urgency));
         ctx.stroke();
 
+        // Expanding sonar ring when a plume is first detected by proximity
+        if (p.detectPulseTimer > 0) {
+          const t = 1 - p.detectPulseTimer / 0.55;
+          ctx.strokeStyle = `rgba(255, 196, 92, ${(1 - t) * 0.85})`;
+          ctx.lineWidth = 2.5 * (1 - t) + 0.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * (1.05 + t * 1.45), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         // Scan progress ring
         if (p.scanProgress > 0) {
           ctx.strokeStyle = p.beingScanned ? "#4adede" : "rgba(74, 222, 222, 0.55)";
@@ -121,6 +131,17 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, r * 1.15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.scanProgress);
           ctx.stroke();
+        }
+
+        // Compact thermal readout beneath detected HOT/CRITICAL plumes
+        if (p.detected && p.thermalTier && p.thermalTier !== "WARM") {
+          ctx.save();
+          ctx.font = "700 10px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = p.thermalTier === "CRITICAL" ? "#ff5e78" : "#ffb347";
+          ctx.fillText(`${p.estimatedTempK} K`, p.x, p.y + r * 1.12 + 4);
+          ctx.restore();
         }
       }
     }
@@ -137,10 +158,10 @@
 
     _drawFloatingTexts(ctx, texts) {
       ctx.save();
-      ctx.font = "700 16px ui-monospace, Consolas, monospace";
       ctx.textAlign = "center";
       for (const ft of texts) {
         const alpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = `700 ${ft.fontSize || 16}px ui-monospace, Consolas, monospace`;
         ctx.globalAlpha = alpha;
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
